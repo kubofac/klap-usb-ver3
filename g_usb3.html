@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>KLAP_DEGI_LAPTIMER - V12.8 (Light Mode)</title>
+    <title>KLAP_DEGI_LAPTIMER - V12.8 (Light Mode / Web Serial Hybrid)</title>
     <style>
         /* 白背景（ライトモード）用カラー定義 */
         :root { 
@@ -117,7 +117,8 @@
             <th>S1</th>
             <th>S2</th>
             <th>S3</th>
-            <th>S4</th> <th>TIME</th>
+            <th>S4</th>
+            <th>TIME</th>
             <th style="color:var(--hrc-orange);">MAX</th>
         </tr>
     </thead>
@@ -129,36 +130,27 @@
 <script>
 'use strict';
 let swState = 0, startTime = 0, lapStartTime = 0, lapRecords = [], gpsPoints = [];
-let serialPort = null, serialReader = null, isSerialClosing = false, nmeaBuffer = '', lastPos = null;
+let device = null, nmeaBuffer = '', lastPos = null;
+let serialPort = null, serialReader = null, isSerialLoopRunning = false;
+let isUsbLoopRunning = false;
+
 let lines = { startLine: null, s1Line: null, s2Line: null, s3Line: null };
 let currentSpeedKmh = 0, maxSpeedInLap = 0;
 let isFrozen = false, freezeDisplayTime = "00:00.000", freezeUntil = 0;
 
-let currentLapPoints = [];   
-let validDirection = null; 
+let currentLapPoints = [];
+let validDirection = null;
 let sectorDirections = { s1: null, s2: null, s3: null };
-let cooldownMs = 15000;  
-let lapCount = 1;
-let s1_abs = 0, s2_abs = 0, s3_abs = 0, s4_abs = 0;
+let cooldownMs = 15000;
+let s1_abs = 0, s2_abs = 0, s3_abs = 0;
 
-let lastGpsDataTime = 0;     
-let lastGpsValidTime = 0;    
-let gpsWatchdogTimer = null; 
+let lastGpsDataTime = 0;
+let lastGpsValidTime = 0;
+let gpsWatchdogTimer = null;
 
 let watchId = null;
 let isInternalGpsActive = false;
 
-function parseNmeaTime(timeStr) {
-    if (!timeStr || timeStr.length < 6) return Date.now();
-    const h = parseInt(timeStr.substring(0, 2));
-    const m = parseInt(timeStr.substring(2, 4));
-    const s = parseFloat(timeStr.substring(4));
-    const now = new Date();
-    now.setUTCHours(h, m, 0, 0); 
-    return now.getTime() + (s * 1000); 
-}
-
-// ★白背景用にボタンの未接続時・キャンセル時カラーを修正
 function updateGpsButtonColor() {
     const btn = document.getElementById('usbGpsBtn');
     const now = Date.now();
@@ -170,19 +162,19 @@ function updateGpsButtonColor() {
     }
 
     if (now - lastGpsDataTime > 2000) {
-        btn.style.background = "var(--button-bg)"; 
+        btn.style.background = "var(--button-bg)";
         btn.style.color = "var(--text-color)";
         return;
     }
 
     if (now - lastGpsValidTime <= 2000) {
-        btn.style.background = "var(--hrc-red)";    
+        btn.style.background = "var(--hrc-red)";
         btn.style.color = "#ffffff";
     } else {
-        btn.style.background = "var(--hrc-orange)"; 
+        btn.style.background = "var(--hrc-orange)";
         btn.style.color = "#ffffff";
     }
-}  
+}
 
 function processLap(hitTime, isManual = false) {
     const baseTime = lapStartTime > 0 ? lapStartTime : startTime;
@@ -191,9 +183,9 @@ function processLap(hitTime, isManual = false) {
         const lapTimeMs = hitTime - baseTime;
         const lapTimeSec = lapTimeMs / 1000;
 
-     if (!isManual) {
+        if (!isManual) {
             isFrozen = true;
-            freezeUntil = hitTime + 15000; 
+            freezeUntil = hitTime + 15000;
             freezeDisplayTime = timeFormat(lapTimeMs);
         }
 
@@ -202,23 +194,17 @@ function processLap(hitTime, isManual = false) {
         const s3_text = (s3_abs > 0 && s2_abs > 0) ? (s3_abs - s2_abs).toFixed(3) : "--.---";
         
         let s4_text = "--.---";
-        if (s3_abs > 0) {
-            s4_text = (lapTimeSec - s3_abs).toFixed(3);
-        } else if (s2_abs > 0) {
-            s4_text = (lapTimeSec - s2_abs).toFixed(3);
-        } else if (s1_abs > 0) {
-            s4_text = (lapTimeSec - s1_abs).toFixed(3);
-        } else {
-            s4_text = "--.---"; 
-        }
+        if (s3_abs > 0) s4_text = (lapTimeSec - s3_abs).toFixed(3);
+        else if (s2_abs > 0) s4_text = (lapTimeSec - s2_abs).toFixed(3);
+        else if (s1_abs > 0) s4_text = (lapTimeSec - s1_abs).toFixed(3);
 
         const lapData = {
             no: lapRecords.length + 1,
-            time: lapTimeMs, 
+            time: lapTimeMs,
             s1: s1_text,
             s2: s2_text,
             s3: s3_text,
-            s4: s4_text, 
+            s4: s4_text,
             max: maxSpeedInLap,
             points: [...currentLapPoints]
         };
@@ -233,7 +219,7 @@ function processLap(hitTime, isManual = false) {
     s1_abs = 0; s2_abs = 0; s3_abs = 0;
     
     document.querySelectorAll('[id$="_val"]').forEach(el => {
-        if(el.id.startsWith('s')) el.textContent = "--.---";
+        if (el.id.startsWith('s')) el.textContent = "--.---";
     });
 }
 
@@ -284,7 +270,6 @@ function handlePositionUpdate(lat, lon, speedMs, timestamp) {
                         if (sectorDirections[s] === null) sectorDirections[s] = hit.dir;
                         if (hit.dir === sectorDirections[s]) {
                             const absTime = (hit.time - lapStartTime) / 1000;
-                            
                             if (s === 's1' && s1_abs === 0) {
                                 s1_abs = absTime;
                                 document.getElementById('s1_val').textContent = s1_abs.toFixed(3);
@@ -305,31 +290,187 @@ function handlePositionUpdate(lat, lon, speedMs, timestamp) {
     updateGpsButtonColor();
 }
 
-function parseNMEA(line) {
-    if (!line.includes('RMC') && !line.includes('GGA')) return;
-    
-    lastGpsDataTime = Date.now();
-    const p = line.split(',');
-    
-    if (line.includes('RMC') && p[2] === 'A') {
-        currentSpeedKmh = parseFloat(p[7]) * 1.852;
-        if (currentSpeedKmh > maxSpeedInLap) maxSpeedInLap = Math.round(currentSpeedKmh);
-    }
-    
-    if (line.includes('GGA') && (p[6] !== '0' && p[6] !== '')) {
-        lastGpsValidTime = Date.now();
-        const receiveTime = Date.now(); 
+function parseNMEA(rawLine) {
+    const line = (rawLine || '').trim();
+    if (!line.startsWith('$')) return;
 
-        const lat = dmmToDec(p[2], p[3]);
-        const lon = dmmToDec(p[4], p[5]);
-        
-        handlePositionUpdate(lat, lon, currentSpeedKmh / 3.6, receiveTime);
+    const now = Date.now();
+    lastGpsDataTime = now;
+
+    const p = line.split(',');
+    const isRmc = line.includes('RMC');
+    const isGga = line.includes('GGA');
+
+    if (!isRmc && !isGga) {
+        updateGpsButtonColor();
+        return;
     }
-    
+
+    if (isRmc && p[2] === 'A') {
+        const kn = parseFloat(p[7]);
+        if (!Number.isNaN(kn)) {
+            currentSpeedKmh = kn * 1.852;
+            if (currentSpeedKmh > maxSpeedInLap) maxSpeedInLap = Math.round(currentSpeedKmh);
+        }
+        lastGpsValidTime = now;
+    }
+
+    if (isGga) {
+        const fix = parseInt(p[6], 10);
+        if (!Number.isNaN(fix) && fix >= 1) {
+            const lat = dmmToDec(p[2], p[3]);
+            const lon = dmmToDec(p[4], p[5]);
+            if (lat !== 0 || lon !== 0) {
+                lastGpsValidTime = now;
+                handlePositionUpdate(lat, lon, currentSpeedKmh / 3.6, now);
+            }
+        }
+    }
+
     updateGpsButtonColor();
 }
 
-document.getElementById('internalGpsBtn').onclick = async function() {
+async function disconnectAllUsb() {
+    isSerialLoopRunning = false;
+    isUsbLoopRunning = false;
+
+    try { if (serialReader) await serialReader.cancel(); } catch (_) {}
+    serialReader = null;
+    try { if (serialPort) await serialPort.close(); } catch (_) {}
+    serialPort = null;
+
+    try { if (device && device.opened) await device.close(); } catch (_) {}
+    device = null;
+
+    nmeaBuffer = '';
+    lastGpsDataTime = 0;
+    lastGpsValidTime = 0;
+    updateGpsButtonColor();
+}
+
+async function startSerialReadLoop() {
+    if (isSerialLoopRunning || !serialPort || !serialPort.readable) return;
+    isSerialLoopRunning = true;
+    const decoder = new TextDecoder();
+
+    try {
+        while (serialPort && serialPort.readable && isSerialLoopRunning) {
+            serialReader = serialPort.readable.getReader();
+            try {
+                while (isSerialLoopRunning) {
+                    const { value, done } = await serialReader.read();
+                    if (done) break;
+                    if (value && value.byteLength > 0) {
+                        lastGpsDataTime = Date.now();
+                        updateGpsButtonColor();
+                        const linesN = (nmeaBuffer + decoder.decode(value, { stream: true })).split(/\r?\n/);
+                        nmeaBuffer = linesN.pop() || '';
+                        linesN.forEach(parseNMEA);
+                    }
+                }
+            } finally {
+                if (serialReader) {
+                    serialReader.releaseLock();
+                    serialReader = null;
+                }
+            }
+        }
+    } catch (e) {
+        console.error("Serialループエラー:", e);
+    } finally {
+        isSerialLoopRunning = false;
+    }
+}
+
+async function startUsbReadLoop() {
+    if (isUsbLoopRunning || !device) return;
+    isUsbLoopRunning = true;
+    const endpoint = parseInt(localStorage.getItem('usb_endpoint')) || 2;
+    const decoder = new TextDecoder();
+
+    try {
+        while (device && device.opened && isUsbLoopRunning) {
+            const res = await device.transferIn(endpoint, 512);
+            if (res.data && res.data.byteLength > 0) {
+                lastGpsDataTime = Date.now();
+                updateGpsButtonColor();
+                const linesN = (nmeaBuffer + decoder.decode(res.data, { stream: true })).split(/\r?\n/);
+                nmeaBuffer = linesN.pop() || '';
+                linesN.forEach(parseNMEA);
+            }
+        }
+    } catch (e) {
+        console.error("USBループエラー:", e);
+    } finally {
+        isUsbLoopRunning = false;
+        if (device && device.opened) {
+            setTimeout(startUsbReadLoop, 100);
+        }
+    }
+}
+
+if ('usb' in navigator) {
+    navigator.usb.addEventListener('disconnect', (event) => {
+        if (device && event.device === device) {
+            disconnectAllUsb();
+        }
+    });
+}
+
+if ('serial' in navigator) {
+    navigator.serial.addEventListener('disconnect', (event) => {
+        if (serialPort && event.target === serialPort) {
+            disconnectAllUsb();
+        }
+    });
+}
+
+document.getElementById('usbGpsBtn').onclick = async function() {
+    try {
+        if (serialPort || (device && device.opened)) {
+            await disconnectAllUsb();
+            return;
+        }
+
+        if (isInternalGpsActive) {
+            document.getElementById('internalGpsBtn').click();
+        }
+
+        // 1. Web Serial 優先（ESP32-C3 USB-CDC / 115200bps）
+        if ('serial' in navigator) {
+            serialPort = await navigator.serial.requestPort();
+            await serialPort.open({ baudRate: 115200 });
+            if (!gpsWatchdogTimer) {
+                gpsWatchdogTimer = setInterval(updateGpsButtonColor, 500);
+            }
+            startSerialReadLoop();
+            return;
+        }
+
+        // 2. フォールバック：WebUSB
+        if ('usb' in navigator) {
+            device = await navigator.usb.requestDevice({ filters: [] });
+            await device.open();
+            if (device.configuration === null) {
+                await device.selectConfiguration(1);
+            }
+            const ifaceNum = parseInt(localStorage.getItem('usb_interface')) || 1;
+            await device.claimInterface(ifaceNum);
+            if (!gpsWatchdogTimer) {
+                gpsWatchdogTimer = setInterval(updateGpsButtonColor, 500);
+            }
+            startUsbReadLoop();
+            return;
+        }
+
+        alert("このブラウザは Web Serial / WebUSB に対応していません。");
+    } catch (e) {
+        console.error("USB接続エラー:", e);
+        await disconnectAllUsb();
+    }
+};
+
+document.getElementById('internalGpsBtn').onclick = function() {
     const intBtn = document.getElementById('internalGpsBtn');
     
     if (isInternalGpsActive) {
@@ -345,9 +486,7 @@ document.getElementById('internalGpsBtn').onclick = async function() {
         updateGpsButtonColor();
         alert("内蔵GPSを停止しました。");
     } else {
-        if (serialPort) {
-            await closeSerialPort();
-        }
+        disconnectAllUsb();
 
         if (!navigator.geolocation) {
             alert("このブラウザは内蔵GPSに対応していません。");
@@ -357,7 +496,6 @@ document.getElementById('internalGpsBtn').onclick = async function() {
         isInternalGpsActive = true;
         intBtn.classList.add('active');
         
-        // USB GPS側のボタン背景をリセット
         const usbBtn = document.getElementById('usbGpsBtn');
         usbBtn.style.background = "var(--button-bg)";
         usbBtn.style.color = "var(--text-color)";
@@ -368,7 +506,6 @@ document.getElementById('internalGpsBtn').onclick = async function() {
                 const lon = position.coords.longitude;
                 const speedMs = position.coords.speed !== null ? position.coords.speed : 0;
                 const timestamp = position.timestamp || Date.now();
-
                 handlePositionUpdate(lat, lon, speedMs, timestamp);
                 intBtn.style.background = "var(--hrc-red)";
                 intBtn.style.color = "#ffffff";
@@ -384,7 +521,7 @@ document.getElementById('internalGpsBtn').onclick = async function() {
             }
         );
         
-        if(!gpsWatchdogTimer) {
+        if (!gpsWatchdogTimer) {
             gpsWatchdogTimer = setInterval(updateGpsButtonColor, 500);
         }
     }
@@ -423,10 +560,8 @@ document.getElementById('gpxBtn').onclick = function() {
 <trkseg>`;
 
     const sortedLaps = [...lapRecords].reverse();
-
     sortedLaps.forEach((lap) => {
         if (!lap.points || lap.points.length < 2) return;
-
         lap.points.forEach(p => {
             const speedMS = (p.speed / 3.6).toFixed(2);
             gpx += `\n<trkpt lat="${p.lat}" lon="${p.lon}"><time>${p.time}</time><extensions><speed>${speedMS}</speed></extensions></trkpt>`;
@@ -463,11 +598,7 @@ function getIntersection(p1, p2, line) {
         const Vx = x2 - x1;
         const Vy = y2 - y1;
         const dir = (Lx * Vy - Ly * Vx) > 0 ? 1 : -1;
-        
-        return { 
-            time: p1.time + (p2.time - p1.time) * t,
-            dir: dir 
-        };
+        return { time: p1.time + (p2.time - p1.time) * t, dir: dir };
     }
     return null;
 }
@@ -476,13 +607,13 @@ function dmmToDec(d, dir){ if(!d) return 0; const dot=d.indexOf('.'); const deg=
 function timeFormat(ms){ const m=Math.floor(ms/60000), s=Math.floor((ms%60000)/1000), ms2=Math.floor(ms%1000); return `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}.${ms2.toString().padStart(3,'0')}`; }
 
 document.getElementById('startBtn').onclick = function() {
-    if (swState !== 1) { 
+    if (swState !== 1) {
         swState = 1; startTime = Date.now(); lapStartTime = 0; lapRecords = []; gpsPoints = [];
         validDirection = null;
         sectorDirections = { s1: null, s2: null, s3: null };
         this.classList.add('active'); document.getElementById('gpxBtn').style.display = 'none';
-    } else { 
-        swState = 2; this.classList.remove('active'); document.getElementById('gpxBtn').style.display = 'block'; 
+    } else {
+        swState = 2; this.classList.remove('active'); document.getElementById('gpxBtn').style.display = 'block';
     }
 };
 
@@ -491,114 +622,17 @@ document.getElementById('lapBtn').onclick = function() {
     else if (confirm("RESET ALL?")) location.reload();
 };
 
-let isSerialLoopRunning = false;
-
-async function closeSerialPort() {
-    isSerialClosing = true;
-    isSerialLoopRunning = false;
-    try {
-        if (serialReader) {
-            await serialReader.cancel();
-            serialReader.releaseLock();
-            serialReader = null;
-        }
-    } catch (e) {}
-    try {
-        if (serialPort) {
-            await serialPort.close();
-        }
-    } catch (e) {}
-    serialPort = null;
-    nmeaBuffer = '';
-    lastGpsDataTime = 0;
-    isSerialClosing = false;
-    updateGpsButtonColor();
-}
-
-async function startSerialReadLoop() {
-    if (isSerialLoopRunning || !serialPort || !serialPort.readable) return;
-    isSerialLoopRunning = true;
-
-    const decoder = new TextDecoder();
-    try {
-        while (serialPort && serialPort.readable && !isSerialClosing) {
-            serialReader = serialPort.readable.getReader();
-            try {
-                while (!isSerialClosing) {
-                    const { value, done } = await serialReader.read();
-                    if (done) break;
-                    if (value && value.byteLength > 0) {
-                        const linesN = (nmeaBuffer + decoder.decode(value, { stream: true })).split(/\r?\n/);
-                        nmeaBuffer = linesN.pop() || '';
-                        linesN.forEach(parseNMEA);
-                    }
-                }
-            } finally {
-                try { serialReader.releaseLock(); } catch (e) {}
-                serialReader = null;
-            }
-        }
-    } catch (e) {
-        if (!isSerialClosing) console.error("シリアル読み込みエラー:", e);
-    } finally {
-        isSerialLoopRunning = false;
-    }
-}
-
-if ('serial' in navigator) {
-    navigator.serial.addEventListener('disconnect', async (event) => {
-        if (serialPort && event.target === serialPort) {
-            await closeSerialPort();
-        }
-    });
-}
-
-document.getElementById('usbGpsBtn').onclick = async function() {
-    if (!('serial' in navigator)) {
-        alert("このブラウザはWeb Serialに対応していません（Chrome / Edgeをご使用ください）。");
-        return;
-    }
-
-    try {
-        if (serialPort) {
-            await closeSerialPort();
-            return;
-        }
-
-        if (isInternalGpsActive) {
-            document.getElementById('internalGpsBtn').click();
-        }
-
-        const baudRate = parseInt(localStorage.getItem('usb_baud'), 10) || 115200;
-        serialPort = await navigator.serial.requestPort();
-        await serialPort.open({ baudRate });
-        nmeaBuffer = '';
-
-        if (!gpsWatchdogTimer) {
-            gpsWatchdogTimer = setInterval(updateGpsButtonColor, 500);
-        }
-
-        startSerialReadLoop();
-    } catch (e) {
-        console.error("USBシリアル接続エラー:", e);
-        await closeSerialPort();
-    }
-};
-
 document.getElementById('historyBtn').onclick = function() {
     if (lapRecords.length === 0) return;
     const bT = Math.min(...lapRecords.map(r => r.time));
-    
     document.getElementById('history-body').innerHTML = lapRecords.map(r => `
         <tr>
             <td>${r.no}</td>
             <td>${r.s1}</td>
             <td>${r.s2}</td>
             <td>${r.s3}</td>
-            <td>${r.s4}</td> 
-            <td style="${r.time === bT ? 'color:var(--hrc-red);font-weight:bold;' : ''}">
-                ${timeFormat(r.time)}
-            </td>
+            <td>${r.s4}</td>
+            <td style="${r.time === bT ? 'color:var(--hrc-red);font-weight:bold;' : ''}">${timeFormat(r.time)}</td>
             <td style="color:var(--hrc-orange);">${r.max}</td>
         </tr>`).join('');
     document.getElementById('history-page').style.display = 'block';
