@@ -121,11 +121,7 @@
 </div>
 
 <script>
-  // 計測画面側の冒頭に追加（未認証なら設定画面へ強制送還）
-if (localStorage.getItem('klap_auth_v1') !== "a2xhcDIwMjY=") {
-    alert("認証が必要です。設定画面からパスワードを入力してください。");
-    location.href = "index.html"; 
-}
+  
 'use strict';
 
 const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
