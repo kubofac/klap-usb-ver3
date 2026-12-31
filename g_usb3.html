@@ -310,7 +310,7 @@ const dbg = { fix: '-', sats: '-', lat: '-', lon: '-', speed: '-', utc: '-', cou
 const dbgBox = document.createElement('div');
 dbgBox.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:9999;pointer-events:none;' +
     'background:rgba(0,0,0,.7);color:#0f0;font:11px/1.4 monospace;padding:4px 6px;border-radius:4px;white-space:pre;';
-document.body.appendChild(dbgBox);
+//　document.body.appendChild(dbgBox);
 function showDebug() {
     dbgBox.textContent = `FIX:${dbg.fix} SAT:${dbg.sats} ${dbg.hz}Hz\nLAT:${dbg.lat}\nLON:${dbg.lon}\nSPD:${dbg.speed}km/h UTC:${dbg.utc}`;
 }
