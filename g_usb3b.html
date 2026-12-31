@@ -3,30 +3,33 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>KLAP_DEGI_LAPTIMER - V12.9</title>
+    <title>KLAP_DEGI_LAPTIMER - V12.8 (Dark Mode)</title>
     <style>
-        /* ボタンGPS色変更・白黒反転テーマ設定 */
+        /* 黒背景（ダークモード）用カラー定義 */
         :root { 
-            --hrc-red: #D30022; 
-            --hrc-white: #000000; /* 基本文字色を黒に変更 */
-            --bg-dark: #ffffff;    /* 背景色を白に変更 */
-            --hrc-orange: #D97706; /* 白背景で見やすい濃いオレンジに変更 */
+            --hrc-red: #E4002B; 
+            --text-color: #ffffff; 
+            --bg-color: #000000; 
+            --hrc-orange: #e67e22; 
+            --border-color: #374151;
+            --button-bg: #1f2937;
         }
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: var(--bg-dark); color: var(--hrc-white); font-family: 'Arial Black', sans-serif; overflow: hidden; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: var(--bg-color); color: var(--text-color); font-family: 'Arial Black', sans-serif; overflow: hidden; }
         #dashboard { position: relative; width: 100vw; height: 100dvh; }
         
         /* メインUI */
         .main-ui-container { position: absolute; left: 32%; top: 42%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; z-index: 5; width: 60%; }
-        #display1 { font-size: 19vh; font-weight: 900; line-height: 0.8; white-space: nowrap; color: #000; }
+        #display1 { font-size: 19vh; font-weight: 900; line-height: 0.8; white-space: nowrap; color: var(--text-color); }
 
-        /* セクター表示：サイズアップ */
-        #sector-container { display: flex; justify-content: center; gap: 25px; font-size: 6vh; font-weight: 900; margin-top: 2vh; color: #000; }
+        /* セクター表示 */
+        #sector-container { display: flex; justify-content: center; gap: 25px; font-size: 6vh; font-weight: 900; margin-top: 2vh; }
         .sec-name { color: var(--hrc-red); margin-right: 6px; font-size: 2.8vh; }
+        .sec-item span:last-child { color: var(--text-color); }
 
         /* 下段情報 */
         .sub-times { display: flex; flex-direction: column; align-items: center; margin-top: 4vh; gap: 2.5vh; }
-        #display { font-size: 3.5vh; color: #333; font-weight: 900; opacity: 0.9; }
-        #best-display { font-size: 9.5vh; color: #000; font-weight: 900; line-height: 0.9; }
+        #display { font-size: 3.5vh; color: #9ca3af; font-weight: 900; }
+        #best-display { font-size: 9.5vh; color: var(--text-color); font-weight: 900; line-height: 0.9; }
         .best-label { font-size: 2.2vh; color: var(--hrc-red); margin-right: 15px; vertical-align: middle; }
 
         /* 右側パネル */
@@ -34,47 +37,37 @@
         #lap-panel { width: 150px; height: 100%; display: flex; flex-direction: column; }
         #lap { flex: 1; overflow-y: auto; scrollbar-width: none; text-align: right; }
         
-        /* 右側パネルのラップ行：右寄せに配置を変更 */
         .lap-row { 
             display: flex; 
-            justify-content: flex-end; /* 右側に寄せる */
-            align-items: baseline;     /* 文字の下端を揃える */
-            gap: 15px;                  /* L番号とタイムの間隔 */
+            justify-content: flex-end; 
+            align-items: baseline;     
+            gap: 15px;                 
             padding: 6px 0; 
-            border-bottom: 1px solid #ddd; 
+            border-bottom: 1px solid var(--border-color); 
             font-size: 22px;           
-            color: #000;
+            color: var(--text-color);
         }
 
-        /* L1, L2などの番号部分 */
-        .lap-row span:first-child {
-            color: #666;
-            font-size: 22px;           /* 番号は小さくしてタイムを引き立てる */
-            font-weight: normal;
-        }
-
-        /* タイム部分 */
-        .lap-row span:last-child {
-            font-family: 'Arial Black', sans-serif;
-            min-width: 110px;          /* タイムの桁数が変わってもガタつかないように固定幅を確保 */
-            text-align: right;
-        }
-        .best-lap { color: var(--hrc-red); font-weight: bold; }
+        .lap-row span:first-child { color: #9ca3af; font-size: 22px; font-weight: normal; }
+        .lap-row span:last-child { font-family: 'Arial Black', sans-serif; min-width: 110px; text-align: right; }
+        .best-lap { color: var(--hrc-red) !important; font-weight: bold; }
+        
         .data-column { display: flex; flex-direction: column; gap: 15px; min-width: 90px; }
         .data-box { text-align: right; }
         .label { font-size: 11px; color: var(--hrc-red); font-weight: bold; }
-        .val { font-size: 42px; font-weight: 900; line-height: 0.85; color: #000; }
+        .val { font-size: 42px; font-weight: 900; line-height: 0.85; color: var(--text-color); }
 
-        footer { height: 60px; display: flex; gap: 2px; padding: 4px; background: #eee; border-top: 1px solid #ccc; position: fixed; bottom: 0; left: 0; right: 0; z-index: 100; }
-        button { flex: 1; background: #fff; color: #000; border: 1px solid #ccc; border-radius: 4px; font-size: 10px; font-weight: bold; }
-        button.active { background: var(--hrc-red) !important; color: #fff !important; }
+        /* フッター・ボタン */
+        footer { height: 60px; display: flex; gap: 2px; padding: 4px; background: #111111; border-top: 1px solid var(--border-color); position: fixed; bottom: 0; left: 0; right: 0; z-index: 100; }
+        button { flex: 1; background: var(--button-bg); color: var(--text-color); border: 1px solid var(--border-color); border-radius: 4px; font-size: 10px; font-weight: bold; cursor: pointer; }
+        button.active { background: var(--hrc-red) !important; color: #ffffff !important; }
 
         /* HISTORY ページ */
-        #history-page { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #fff; color: #000; z-index: 2000; padding: 20px; box-sizing: border-box; }
-        .close-btn { background: var(--hrc-red); color: #fff; padding: 15px; text-align: center; font-weight: bold; margin-bottom: 10px; cursor: pointer; }
-        #history-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 14px; color: #000; }
+        #history-page { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-color); color: var(--text-color); z-index: 2000; padding: 20px; box-sizing: border-box; }
+        .close-btn { background: var(--hrc-red); color: #ffffff; padding: 15px; text-align: center; font-weight: bold; margin-bottom: 10px; cursor: pointer; border-radius: 4px; }
+        #history-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 14px; }
         #history-table th { color: var(--hrc-red); border-bottom: 2px solid var(--hrc-red); padding: 8px; }
-        #history-table td { padding: 8px; border-bottom: 1px solid #eee; }
+        #history-table td { padding: 8px; border-bottom: 1px solid var(--border-color); }
     </style>
 </head>
 <body>
@@ -105,10 +98,11 @@
 
     <footer>
         <button id="usbGpsBtn">USB GPS</button>
+        <button id="internalGpsBtn">INT GPS</button>
         <button id="startBtn">START</button>
         <button id="lapBtn">LAP/RESET</button>
         <button id="historyBtn">HISTORY</button>
-        <button id="gpxBtn" style="display:none; background:var(--hrc-orange); color:#fff;">GPX SAVE</button>
+        <button id="gpxBtn" style="display:none; background:var(--hrc-orange); color:#ffffff;">GPX SAVE</button>
         <button onclick="if(confirm('RESET ALL?')) location.reload()">RELOAD</button>
     </footer>
 </div>
@@ -143,13 +137,16 @@ let isFrozen = false, freezeDisplayTime = "00:00.000", freezeUntil = 0;
 let currentLapPoints = [];   
 let validDirection = null; 
 let sectorDirections = { s1: null, s2: null, s3: null };
-let cooldownMs = 15000; // 15秒（ピットアウト直後の誤作動防止）  
+let cooldownMs = 15000;  
 let lapCount = 1;
 let s1_abs = 0, s2_abs = 0, s3_abs = 0, s4_abs = 0;
 
-let lastGpsDataTime = 0;     // 最後に正しいNMEAデータ（RMC/GGA）を受信した時刻
-let lastGpsValidTime = 0;    // 最後に有効な位置情報（測位成功）を受信した時刻
-let gpsWatchdogTimer = null; // 通信途絶を監視するタイマー
+let lastGpsDataTime = 0;     
+let lastGpsValidTime = 0;    
+let gpsWatchdogTimer = null; 
+
+let watchId = null;
+let isInternalGpsActive = false;
 
 function parseNmeaTime(timeStr) {
     if (!timeStr || timeStr.length < 6) return Date.now();
@@ -158,28 +155,32 @@ function parseNmeaTime(timeStr) {
     const s = parseFloat(timeStr.substring(4));
     const now = new Date();
     now.setUTCHours(h, m, 0, 0); 
-    return now.getTime() + (s * 1000);
+    return now.getTime() + (s * 1000); 
 }
 
-// --- ボタンの色をリアルタイム更新する関数（白テーマ用調整） ---
+// ★黒背景用にボタンの未接続時・キャンセル時カラーを維持
 function updateGpsButtonColor() {
     const btn = document.getElementById('usbGpsBtn');
     const now = Date.now();
 
-    // 1. 通信途絶の判定：最後のNMEAデータ受信から2秒以上経過したら白（初期色）に戻す
-    if (now - lastGpsDataTime > 2000) {
-        btn.style.background = "#fff"; 
-        btn.style.color = "#000";
+    if (isInternalGpsActive) {
+        btn.style.background = "var(--button-bg)";
+        btn.style.color = "var(--text-color)";
         return;
     }
 
-    // 2. 位置情報の判定：最後の測位成功から2秒以内なら「赤」、それ以外（位置ロス）は「オレンジ」
+    if (now - lastGpsDataTime > 2000) {
+        btn.style.background = "var(--button-bg)"; 
+        btn.style.color = "var(--text-color)";
+        return;
+    }
+
     if (now - lastGpsValidTime <= 2000) {
-        btn.style.background = "var(--hrc-red)";    // 赤（位置情報あり）
-        btn.style.color = "#fff";
+        btn.style.background = "var(--hrc-red)";    
+        btn.style.color = "#ffffff";
     } else {
-        btn.style.background = "var(--hrc-orange)"; // オレンジ（データ受信中・位置なし）
-        btn.style.color = "#fff";
+        btn.style.background = "var(--hrc-orange)"; 
+        btn.style.color = "#ffffff";
     }
 }  
 
@@ -190,13 +191,12 @@ function processLap(hitTime, isManual = false) {
         const lapTimeMs = hitTime - baseTime;
         const lapTimeSec = lapTimeMs / 1000;
 
-        if (!isManual) {
+     if (!isManual) {
             isFrozen = true;
-            freezeUntil = hitTime + 15000;
+            freezeUntil = hitTime + 15000; 
             freezeDisplayTime = timeFormat(lapTimeMs);
         }
 
-        // --- セクター計算 ---
         const s1_text = s1_abs > 0 ? s1_abs.toFixed(3) : "--.---";
         const s2_text = (s2_abs > 0 && s1_abs > 0) ? (s2_abs - s1_abs).toFixed(3) : "--.---";
         const s3_text = (s3_abs > 0 && s2_abs > 0) ? (s3_abs - s2_abs).toFixed(3) : "--.---";
@@ -227,7 +227,6 @@ function processLap(hitTime, isManual = false) {
         updateLapList();
     }
 
-    // --- 次のラップのためのリセット ---
     lapStartTime = hitTime;
     currentLapPoints = [];
     maxSpeedInLap = 0;
@@ -249,7 +248,6 @@ function mainLoop() {
     const now = Date.now();
     if (swState === 1) {
         document.getElementById('display').textContent = "TOTAL " + timeFormat(now - startTime);
-        
         const virtualGpsNow = (lastPos ? lastPos.time : 0) + (now - lastGpsValidTime);
         document.getElementById('display1').textContent = (isFrozen && virtualGpsNow < freezeUntil) ? freezeDisplayTime : timeFormat(now - (lapStartTime || startTime));
     }
@@ -258,11 +256,87 @@ function mainLoop() {
     requestAnimationFrame(mainLoop);
 }
 
+function handlePositionUpdate(lat, lon, speedMs, timestamp) {
+    lastGpsDataTime = Date.now();
+    lastGpsValidTime = Date.now();
+
+    currentSpeedKmh = speedMs !== null ? speedMs * 3.6 : 0;
+    if (currentSpeedKmh > maxSpeedInLap) maxSpeedInLap = Math.round(currentSpeedKmh);
+
+    const cur = { lat: lat, lon: lon, time: timestamp };
+
+    if (swState === 1) {
+        currentLapPoints.push({ lat: cur.lat, lon: cur.lon, time: new Date(cur.time).toISOString(), speed: currentSpeedKmh });
+            
+        if (lastPos) {
+            const hitSL = getIntersection(lastPos, cur, lines.startLine);
+            if (hitSL) {
+                if (validDirection === null) validDirection = hitSL.dir;
+                if (hitSL.dir === validDirection && (hitSL.time - (lapStartTime || startTime) > cooldownMs)) {
+                    processLap(hitSL.time, false);
+                }
+            }
+
+            if (lapStartTime > 0) {
+                ['s1', 's2', 's3'].forEach((s) => {
+                    const hit = getIntersection(lastPos, cur, lines[s + 'Line']);
+                    if (hit) {
+                        if (sectorDirections[s] === null) sectorDirections[s] = hit.dir;
+                        if (hit.dir === sectorDirections[s]) {
+                            const absTime = (hit.time - lapStartTime) / 1000;
+                            
+                            if (s === 's1' && s1_abs === 0) {
+                                s1_abs = absTime;
+                                document.getElementById('s1_val').textContent = s1_abs.toFixed(3);
+                            } else if (s === 's2' && s2_abs === 0 && s1_abs > 0) {
+                                s2_abs = absTime;
+                                document.getElementById('s2_val').textContent = (s2_abs - s1_abs).toFixed(3);
+                            } else if (s === 's3' && s3_abs === 0 && s2_abs > 0) {
+                                s3_abs = absTime;
+                                document.getElementById('s3_val').textContent = (s3_abs - s2_abs).toFixed(3);
+                            }
+                        }
+                    }
+                });
+            }
+        }
+    }
+    lastPos = cur;
+    updateGpsButtonColor();
+}
+
+// デバッグ表示(左下)
+const dbg = { fix: '-', sats: '-', lat: '-', lon: '-', speed: '-', utc: '-', count: 0, hz: 0 };
+const dbgBox = document.createElement('div');
+dbgBox.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:9999;pointer-events:none;' +
+    'background:rgba(0,0,0,.7);color:#0f0;font:11px/1.4 monospace;padding:4px 6px;border-radius:4px;white-space:pre;';
+// document.body.appendChild(dbgBox);
+function showDebug() {
+    dbgBox.textContent = `FIX:${dbg.fix} SAT:${dbg.sats} ${dbg.hz}Hz\nLAT:${dbg.lat}\nLON:${dbg.lon}\nSPD:${dbg.speed}km/h UTC:${dbg.utc}`;
+}
+setInterval(() => { dbg.hz = dbg.count; dbg.count = 0; showDebug(); }, 1000);
+showDebug();
+
+function updateDebug(line) {
+    const p = line.split(',');
+    if (line.includes('GGA')) {
+        dbg.count++;
+        dbg.utc = p[1] || '-';
+        dbg.fix = p[6] || '0';
+        dbg.sats = p[7] || '0';
+        dbg.lat = p[2] ? dmmToDec(p[2], p[3]).toFixed(7) : '-';
+        dbg.lon = p[4] ? dmmToDec(p[4], p[5]).toFixed(7) : '-';
+        showDebug();
+    } else if (line.includes('RMC')) {
+        dbg.speed = p[2] === 'A' ? (parseFloat(p[7]) * 1.852).toFixed(1) : '-';
+    }
+}
+
 function parseNMEA(line) {
+    updateDebug(line);
     if (!line.includes('RMC') && !line.includes('GGA')) return;
     
     lastGpsDataTime = Date.now();
-    
     const p = line.split(',');
     
     if (line.includes('RMC') && p[2] === 'A') {
@@ -270,56 +344,81 @@ function parseNMEA(line) {
         if (currentSpeedKmh > maxSpeedInLap) maxSpeedInLap = Math.round(currentSpeedKmh);
     }
     
-  if (line.includes('GGA') && (p[6] !== '0' && p[6] !== '')) {
-    lastGpsValidTime = Date.now();
-    const receiveTime = Date.now(); // ← スマホがデータを受け取った瞬間の実時間に統一
+    if (line.includes('GGA') && (p[6] !== '0' && p[6] !== '')) {
+        lastGpsValidTime = Date.now();
+        const receiveTime = Date.now(); 
 
-    const cur = { lat: dmmToDec(p[2], p[3]), lon: dmmToDec(p[4], p[5]), time: receiveTime };
-    
-        if (swState === 1) {
-            currentLapPoints.push({ lat: cur.lat, lon: cur.lon, time: new Date(cur.time).toISOString(), speed: currentSpeedKmh });
-            
-            if (lastPos) {
-                const hitSL = getIntersection(lastPos, cur, lines.startLine);
-                if (hitSL) {
-                    if (validDirection === null) validDirection = hitSL.dir;
-                    const cooldownMs = 15000; 
-
-                    if (hitSL.dir === validDirection && (hitSL.time - (lapStartTime || startTime) > cooldownMs)) {
-                        processLap(hitSL.time, false);
-                    }
-                }
-
-                if (lapStartTime > 0) {
-                    ['s1', 's2', 's3'].forEach((s) => {
-                        const hit = getIntersection(lastPos, cur, lines[s + 'Line']);
-                        if (hit) {
-                            if (sectorDirections[s] === null) sectorDirections[s] = hit.dir;
-
-                            if (hit.dir === sectorDirections[s]) {
-                                const absTime = (hit.time - lapStartTime) / 1000;
-                                
-                                if (s === 's1' && s1_abs === 0) {
-                                    s1_abs = absTime;
-                                    document.getElementById('s1_val').textContent = s1_abs.toFixed(3);
-                                } else if (s === 's2' && s2_abs === 0 && s1_abs > 0) {
-                                    s2_abs = absTime;
-                                    document.getElementById('s2_val').textContent = (s2_abs - s1_abs).toFixed(3);
-                                } else if (s === 's3' && s3_abs === 0 && s2_abs > 0) {
-                                    s3_abs = absTime;
-                                    document.getElementById('s3_val').textContent = (s3_abs - s2_abs).toFixed(3);
-                                }
-                            }
-                        }
-                    });
-                }
-            }
-        }
-        lastPos = cur;
+        const lat = dmmToDec(p[2], p[3]);
+        const lon = dmmToDec(p[4], p[5]);
+        
+        handlePositionUpdate(lat, lon, currentSpeedKmh / 3.6, receiveTime);
     }
     
     updateGpsButtonColor();
 }
+
+document.getElementById('internalGpsBtn').onclick = function() {
+    const intBtn = document.getElementById('internalGpsBtn');
+    
+    if (isInternalGpsActive) {
+        if (watchId !== null) {
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+        }
+        isInternalGpsActive = false;
+        intBtn.classList.remove('active');
+        intBtn.style.background = "var(--button-bg)";
+        intBtn.style.color = "var(--text-color)";
+        lastGpsDataTime = 0;
+        updateGpsButtonColor();
+        alert("内蔵GPSを停止しました。");
+    } else {
+        if (device && device.opened) {
+            device.close();
+            device = null;
+            isUsbLoopRunning = false;
+        }
+
+        if (!navigator.geolocation) {
+            alert("このブラウザは内蔵GPSに対応していません。");
+            return;
+        }
+
+        isInternalGpsActive = true;
+        intBtn.classList.add('active');
+        
+        // USB GPS側のボタン背景をリセット
+        const usbBtn = document.getElementById('usbGpsBtn');
+        usbBtn.style.background = "var(--button-bg)";
+        usbBtn.style.color = "var(--text-color)";
+
+        watchId = navigator.geolocation.watchPosition(
+            (position) => {
+                const lat = position.coords.latitude;
+                const lon = position.coords.longitude;
+                const speedMs = position.coords.speed !== null ? position.coords.speed : 0;
+                const timestamp = position.timestamp || Date.now();
+
+                handlePositionUpdate(lat, lon, speedMs, timestamp);
+                intBtn.style.background = "var(--hrc-red)";
+                intBtn.style.color = "#ffffff";
+            },
+            (error) => {
+                console.error("内蔵GPSエラー:", error);
+                alert("位置情報の取得に失敗しました: " + error.message);
+            },
+            {
+                enableHighAccuracy: true,
+                maximumAge: 0,
+                timeout: 5000
+            }
+        );
+        
+        if(!gpsWatchdogTimer) {
+            gpsWatchdogTimer = setInterval(updateGpsButtonColor, 500);
+        }
+    }
+};
 
 document.getElementById('gpxBtn').onclick = function() {
     if (lapRecords.length === 0) {
@@ -416,19 +515,20 @@ document.getElementById('startBtn').onclick = function() {
         swState = 2; this.classList.remove('active'); document.getElementById('gpxBtn').style.display = 'block'; 
     }
 };
+
 document.getElementById('lapBtn').onclick = function() {
     if (swState === 1) processLap(Date.now(), true);
     else if (confirm("RESET ALL?")) location.reload();
 };
 
 let isUsbLoopRunning = false; 
+let usbEndpoint = 2;
 
 async function startUsbReadLoop() {
     if (isUsbLoopRunning || !device) return;
     isUsbLoopRunning = true;
     
-    // ★ localStorageから設定された動的エンドポイントとインターフェースを確実に取得
-    const endpoint = parseInt(localStorage.getItem('usb_endpoint')) || 2;
+    const endpoint = usbEndpoint;
 
     try {
         while (device && device.opened) {
@@ -458,6 +558,39 @@ navigator.usb.addEventListener('disconnect', (event) => {
     }
 });
 
+async function connectSerial() {
+    const port = await navigator.serial.requestPort();
+    await port.open({ baudRate: parseInt(localStorage.getItem('usb_baud')) || 115200 });
+    const reader = port.readable.getReader();
+    const conn = {
+        opened: true,
+        close: async () => { conn.opened = false; await reader.cancel(); }
+    };
+    device = conn;
+    nmeaBuffer = '';
+    if (!gpsWatchdogTimer) gpsWatchdogTimer = setInterval(updateGpsButtonColor, 500);
+
+    (async () => {
+        const decoder = new TextDecoder();
+        try {
+            while (conn.opened) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                const linesN = (nmeaBuffer + decoder.decode(value, { stream: true })).split(/\r?\n/);
+                nmeaBuffer = linesN.pop();
+                linesN.forEach(parseNMEA);
+            }
+        } catch (e) {
+            console.error("シリアル読込エラー:", e);
+        } finally {
+            conn.opened = false;
+            reader.releaseLock();
+            await port.close().catch(() => {});
+            if (device === conn) device = null;
+        }
+    })();
+}
+
 document.getElementById('usbGpsBtn').onclick = async function() {
     try {
         if (device && device.opened) {
@@ -469,13 +602,38 @@ document.getElementById('usbGpsBtn').onclick = async function() {
             return; 
         }
 
+        if (isInternalGpsActive) {
+            document.getElementById('internalGpsBtn').click();
+        }
+
+        // PCはWeb Serial、AndroidはWebUSB
+        if (!/Android/i.test(navigator.userAgent) && navigator.serial) {
+            await connectSerial();
+            return;
+        }
+
         device = await navigator.usb.requestDevice({ filters: [] });
         await device.open(); 
-        await device.selectConfiguration(1); 
-        
-        // ★ 保存された動的インターフェース番号を読み込んでclaim
-        const ifaceNum = parseInt(localStorage.getItem('usb_interface')) || 1;
-        await device.claimInterface(ifaceNum);
+        if (!device.configuration) await device.selectConfiguration(1);
+
+        // CDC機器(自作ESP32など)は自動判別、それ以外は従来の番号を使う
+        const ifs = device.configuration.interfaces;
+        const data = ifs.find(i => i.alternate.interfaceClass === 10);
+        const ctrl = ifs.find(i => i.alternate.interfaceClass === 2);
+        if (data) {
+            if (ctrl) await device.claimInterface(ctrl.interfaceNumber);
+            await device.claimInterface(data.interfaceNumber);
+            usbEndpoint = data.alternate.endpoints.find(e => e.direction === 'in').endpointNumber;
+            if (ctrl) {
+                // DTRをON(ESP32はこれがないと送信しないことがある)
+                await device.controlTransferOut({ requestType: 'class', recipient: 'interface',
+                    request: 0x22, value: 0x01, index: ctrl.interfaceNumber });
+            }
+        } else {
+            await device.claimInterface(parseInt(localStorage.getItem('usb_interface')) || 1);
+            usbEndpoint = parseInt(localStorage.getItem('usb_endpoint')) || 2;
+        }
+        nmeaBuffer = '';
         
         if(!gpsWatchdogTimer) {
             gpsWatchdogTimer = setInterval(updateGpsButtonColor, 500);
@@ -484,8 +642,12 @@ document.getElementById('usbGpsBtn').onclick = async function() {
         startUsbReadLoop();
     } catch (e) {
         console.error("USB接続エラー:", e);
+        if (e.name !== 'NotFoundError') alert("USB接続エラー: " + e.message);
         device = null;
         isUsbLoopRunning = false;
+        // キャンセル時などにボタンが黒背景用に正しく戻るようにする
+        lastGpsDataTime = 0;
+        updateGpsButtonColor();
     }
 };
 
@@ -499,7 +661,8 @@ document.getElementById('historyBtn').onclick = function() {
             <td>${r.s1}</td>
             <td>${r.s2}</td>
             <td>${r.s3}</td>
-            <td>${r.s4}</td> <td style="${r.time === bT ? 'color:var(--hrc-red);font-weight:bold;' : ''}">
+            <td>${r.s4}</td> 
+            <td style="${r.time === bT ? 'color:var(--hrc-red);font-weight:bold;' : ''}">
                 ${timeFormat(r.time)}
             </td>
             <td style="color:var(--hrc-orange);">${r.max}</td>
