@@ -1,4 +1,4 @@
-const CACHE_NAME = 'KLAP DEGI USB　ver3.2';
+const CACHE_NAME = 'KLAP DEGI USB　ver3.3';
 const urlsToCache = [
   '/',
   '/index.html',
